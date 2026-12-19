@@ -8,6 +8,6 @@ A catalogue of openly available online resources about Croatia: open data, regis
 - `site/` — the atlas page (map + searchable list); `site/resources.json` is a copy of `data/resources.json`
 - `tools/validate.py` — validates `data/resources.json`; `tools/simplify_counties.py` — builds `site/counties.geojson` from geoBoundaries HRV ADM1
 
-After editing the data: `python3 -I tools/validate.py && cp data/resources.json site/resources.json`, then republish the page.
+After editing the data: `tools/deploy.sh` (validates, copies the data into site/, rsyncs to https://materijali.online/opencroatia/). Republish the claude.ai page separately if wanted.
 
 Page: https://claude.ai/artifact/4sPDX3tDSuq6FSvuyLSDLk (private, artifact slug 1f544ba4-0035-4b18-90e0-a79cfde52dc1)
