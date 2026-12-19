@@ -1,0 +1,15 @@
+opencroatia is dual-licensed:
+
+- The catalogue data (catalog/), the research report (reports/) and notes (research_notes/)
+  are licensed under the Creative Commons Attribution 4.0 International License (CC BY 4.0).
+  Full text: https://creativecommons.org/licenses/by/4.0/legalcode
+  Attribution: "opencroatia — catalogue of open resources about Croatia".
+
+- The page code (site/index.html) and scripts (tools/) are licensed under the MIT License,
+  see LICENSE-MIT.
+
+- site/counties.geojson is derived from geoBoundaries (gbOpen HRV ADM1) and is licensed
+  under the Open Database License (ODbL 1.0): https://opendatacommons.org/licenses/odbl/1-0/
+
+The resources listed in the catalogue belong to their publishers and carry their own terms,
+recorded per entry in the `license` and `access` fields.

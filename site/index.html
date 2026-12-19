@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Open Croatia atlas</title>
-<meta name="claude:search" content="A catalogue of openly available online resources about Croatia: open data portals, registries and APIs, maps, digitised books, archives, museums, research repositories, legal texts, language corpora and enthusiast forums. Each entry links to the source and says what it holds, its license and access. A map of the counties shows which places each resource covers; clicking a county or town filters the searchable list. Like an awesome-list or data directory with a coverage map.">
+<meta name="claude:search" content="A catalogue of openly available online resources about Croatia, marking which have machine APIs, bulk downloads or MCP servers for AI agents: open data portals, registries and APIs, maps, digitised books, archives, museums, research repositories, legal texts, language corpora and enthusiast forums. Each entry links to the source and says what it holds, its license and access. A map of the counties shows which places each resource covers; clicking a county or town filters the searchable list. Like an awesome-list or data directory with a coverage map.">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Source+Sans+3:wght@400;600&display=swap">
@@ -60,6 +60,9 @@ select{border-radius:8px}
 .meta span{background:var(--chip);border-radius:4px;padding:1px 7px}
 .meta .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
 .meta .dead{background:var(--red);color:#fff}
+.meta .ag{background:var(--ink);color:var(--bg);font-weight:600}
+.agent{font-size:14px;margin-top:6px;padding:6px 10px;border-left:3px solid var(--ink);background:var(--panel);overflow-wrap:anywhere}
+.agent a{margin-right:10px}
 .links{font-size:14px;margin-top:4px;display:flex;flex-wrap:wrap;gap:2px 12px}
 .place{cursor:pointer;text-decoration:underline dotted}
 #count{font-size:14px;color:var(--mute);padding:8px 0 0}
@@ -95,11 +98,12 @@ select{border-radius:8px}
  <section id="side" aria-label="Resource list">
   <div id="controls">
    <label for="q" class="visually-hidden" style="position:absolute;left:-9999px">Search</label>
-   <input id="q" type="search" placeholder="Search names, topics, places, formats… (e.g. ZET, GTFS, glagoljica, Vukovar)" autocomplete="off">
+   <input id="q" type="search" placeholder="Search names, topics, places, formats… (e.g. ZET, GTFS, glagoljica, Vukovar, mcp)" autocomplete="off">
    <div class="row" id="fams"></div>
    <div class="row">
     <select id="access" aria-label="Access"><option value="">Any access</option><option value="open">Open, reusable</option><option value="free-view">Free to view</option><option value="registration">Registration</option><option value="on-request">On request</option><option value="paid">Paid</option></select>
     <select id="status" aria-label="Status"><option value="alive">Live and unverified</option><option value="live">Live only</option><option value="dead">Dead or moved</option><option value="">All, including dead</option></select>
+    <select id="agent" aria-label="Agent-friendly"><option value="">Any interface</option><option value="any">Agent-friendly (API, bulk or MCP)</option><option value="api">Has a machine API</option><option value="mcp">Croatia-specific MCP server</option><option value="mcpg">Any MCP server, incl. generic</option><option value="bulk">Bulk download</option></select>
     <select id="sort" aria-label="Sort"><option value="cat">Sort by category</option><option value="name">Sort by name</option></select>
    </div>
    <div id="where"></div>
@@ -126,7 +130,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const safeUrl = u => /^https?:\/\//i.test(u || '') ? u : '#';
 const $ = id => document.getElementById(id);
 
-const st = {q:'', fams:new Set(), access:'', status:'alive', sort:'cat', county:null, place:null, scope:null};
+const st = {q:'', agent:'', fams:new Set(), access:'', status:'alive', sort:'cat', county:null, place:null, scope:null};
 let R = [], C = null, map, countyLayer, placeLayer, byCounty = {}, places = {}, hlLayers = [];
 
 function pip(pt, ring){let [x,y]=pt,inside=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const [xi,yi]=ring[i],[xj,yj]=ring[j];if(((yi>y)!==(yj>y))&&(x<(xj-xi)*(y-yi)/(yj-yi)+xi))inside=!inside}return inside}
@@ -149,7 +153,8 @@ function prep(){
    const key = (r.place || `${r.lat},${r.lon}`);
    (places[key] ||= {name:r.place||key, lat:r.lat, lon:r.lon, items:[]}).items.push(r);
   }
-  r.hay = [r.name,r.desc,r.size,r.formats,r.license,r.place,(r.tags||[]).join(' '),(r.counties||[]).join(' '),r.url,CAT[r.cat]].join(' ').toLowerCase();
+  const a = r.agent || {};
+  r.hay = [a.api, a.api?'api':'', a.mcp?.length?'mcp':'', (a.mcp||[]).map(m=>m.name).join(' '), a.bulk?'bulk':'', r.name,r.desc,r.size,r.formats,r.license,r.place,(r.tags||[]).join(' '),(r.counties||[]).join(' '),r.url,CAT[r.cat]].join(' ').toLowerCase();
  }
 }
 
@@ -158,6 +163,8 @@ function matches(r, ignoreGeo){
  if(st.status==='live' && r.status!=='live') return false;
  if(st.status==='dead' && r.alive) return false;
  if(st.access && r.access!==st.access) return false;
+ if(st.agent){const a=r.agent; if(!a) return false;
+  if(st.agent==='api'&&!a.api) return false; if(st.agent==='mcp'&&!a.mcp?.some(m=>!m.generic)) return false; if(st.agent==='mcpg'&&!a.mcp?.length) return false; if(st.agent==='bulk'&&!a.bulk) return false}
  if(st.fams.size && !st.fams.has(r.fam)) return false;
  if(st.q){for(const w of st.q.toLowerCase().split(/\s+/).filter(Boolean)) if(!r.hay.includes(w)) return false}
  if(ignoreGeo) return true;
@@ -183,10 +190,20 @@ function card(r){
    ${r.formats?`<span>${esc(r.formats)}</span>`:''}
    ${r.license?`<span>${esc(r.license)}</span>`:''}
    <span>${esc(ACC[r.access]||r.access)}</span>
+   ${r.agent?.api?`<span class="ag">API · ${esc(r.agent.api)}</span>`:''}
+   ${r.agent?.mcp?.some(m=>!m.generic)?`<span class="ag">MCP</span>`:r.agent?.mcp?.length?`<span class="ag">MCP · generic</span>`:''}
+   ${r.agent?.bulk?`<span class="ag">bulk</span>`:''}
    ${r.status!=='live'?`<span class="${r.status==='dead'?'dead':''}">${esc(r.status)}</span>`:''}
   </div>
   ${links?`<div class="links">${links}</div>`:''}
+  ${agentBlock(r.agent)}
  </article>`;
+}
+
+function agentBlock(a){
+ if(!a||!(a.endpoint||a.mcp?.length||a.note)) return '';
+ const auth = a.auth ? ` (${esc(a.auth==='none'?'no key':a.auth)})` : '';
+ return `<div class="agent">${a.endpoint?`<a href="${esc(safeUrl(a.endpoint))}" target="_blank" rel="noopener">${esc(a.api||'endpoint')} endpoint</a>${auth} `:''}${(a.mcp||[]).map(m=>`<a href="${esc(safeUrl(m.url))}" target="_blank" rel="noopener" title="${esc(m.note||'')}">MCP${m.generic?' (generic)':''}: ${esc(m.name)}</a>`).join('')}${a.note?`<span>${esc(a.note)}</span>`:''}</div>`;
 }
 
 function render(){
@@ -244,13 +261,13 @@ function setup(){
  $('fams').innerHTML = Object.entries(FAM).map(([k,f])=>`<button data-f="${k}" aria-pressed="false"><i class="dot" style="display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:${f.color}"></i>${esc(f.label)}</button>`).join('');
  $('fams').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.f;st.fams.has(k)?st.fams.delete(k):st.fams.add(k);b.setAttribute('aria-pressed',st.fams.has(k));render()};
  let t; $('q').oninput=e=>{clearTimeout(t);t=setTimeout(()=>{st.q=e.target.value.trim();render()},120)};
- for(const k of ['access','status','sort']) $(k).onchange=e=>{st[k]=e.target.value;render()};
+ for(const k of ['access','status','sort','agent']) $(k).onchange=e=>{st[k]=e.target.value;render()};
  $('list').addEventListener('mouseover',e=>{const a=e.target.closest('.item');if(a&&a.dataset.id!==st.hover){st.hover=a.dataset.id;highlight(a.dataset.id)}});
  $('list').addEventListener('mouseleave',()=>{st.hover=null;highlight(null)});
  $('list').addEventListener('click',e=>{const p=e.target.closest('.place');if(!p)return;const pl=places[p.dataset.place];st.place=p.dataset.place;st.county=null;st.scope=null;render();if(pl)map.setView([pl.lat,pl.lon],Math.max(map.getZoom(),9))});
- const s = [[R.length,'resources'],[R.filter(r=>r.cov!=='national'&&r.cov!=='international'&&r.alive).length,'tied to a place'],[R.filter(r=>r.access==='open'&&r.alive).length,'open for reuse'],[R.filter(r=>!r.alive).length,'dead or moved']];
+ const s = [[R.length,'resources'],[R.filter(r=>r.cov!=='national'&&r.cov!=='international'&&r.alive).length,'tied to a place'],[R.filter(r=>r.access==='open'&&r.alive).length,'open for reuse'],[R.filter(r=>r.agent&&r.alive).length,'agent-friendly'],[R.filter(r=>!r.alive).length,'dead or moved']];
  $('stats').innerHTML = s.map(([n,l])=>`<div><b>${n}</b><span>${l}</span></div>`).join('');
- addEventListener('claude:export',e=>e.detail.setRows('#list',R.map(r=>({Name:r.name,URL:r.url,Category:CAT[r.cat]||r.cat,Description:r.desc,Size:r.size||'',Formats:r.formats||'',License:r.license||'',Access:ACC[r.access]||r.access,Status:r.status,Coverage:r.cov==='county'?(r.counties||[]).join(', '):r.cov==='city'||r.cov==='point'?(r.place||''):r.cov,Links:(r.links||[]).map(l=>`${l.label}: ${l.url}`).join('; ')}))));
+ addEventListener('claude:export',e=>e.detail.setRows('#list',R.map(r=>({Name:r.name,URL:r.url,Category:CAT[r.cat]||r.cat,Description:r.desc,Size:r.size||'',Formats:r.formats||'',License:r.license||'',Access:ACC[r.access]||r.access,Status:r.status,Coverage:r.cov==='county'?(r.counties||[]).join(', '):r.cov==='city'||r.cov==='point'?(r.place||''):r.cov,Links:(r.links||[]).map(l=>`${l.label}: ${l.url}`).join('; '),'Agent interface':r.agent?[r.agent.api,r.agent.endpoint,r.agent.auth,r.agent.bulk?'bulk':'',(r.agent.mcp||[]).map(m=>`MCP ${m.name} ${m.url}`).join(' '),r.agent.note].filter(Boolean).join(' · '):''}))));
 }
 
 function sizeHeader(){document.documentElement.style.setProperty('--hh',$('hdr').offsetHeight+'px')}
