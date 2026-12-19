@@ -4,7 +4,7 @@ A catalogue of openly available online resources about Croatia: open data portal
 
 **Browse it: https://materijali.online/opencroatia/** — a searchable list next to a county map of what each resource covers, in English and Croatian (`#en` / `#hr`; resource descriptions are in English for now).
 
-As of 2026-12-19: 612 resources, 161 tied to a specific place, 232 usable by scripts and AI agents (machine API, bulk download or MCP server), 22 recorded as dead.
+As of 2026-12-19: 768 resources, 162 tied to a specific place, 153 global platforms with Croatian coverage (OpenInfraMap, ENTSO-E, RIPEstat, Copernicus…), 356 usable by scripts and AI agents (machine API, bulk download or MCP server), 22 recorded as dead.
 
 ## Files
 
@@ -12,7 +12,7 @@ As of 2026-12-19: 612 resources, 161 tied to a specific place, 232 usable by scr
 - `reports/Open resources about Croatia.md` — the research report behind it, with sources.
 - `research_notes/` — the per-topic research notes.
 - `site/` — the atlas page (map + list, plain HTML + Leaflet). `site/resources.json` is a copy of the catalogue.
-- `tools/validate.py` — checks the catalogue. `tools/simplify_counties.py` builds `site/counties.geojson` from geoBoundaries HRV ADM1. `tools/deploy.sh` validates, copies the catalogue into `site/` and rsyncs it to the web server.
+- `tools/validate.py` — checks the catalogue. `tools/simplify_counties.py` builds `site/counties.geojson` from geoBoundaries HRV ADM1. `tools/deploy.sh` validates, copies the catalogue into `site/` and rsyncs it to the web server. `tools/merge_entries.py` merges new entries from JSONL files, skipping duplicate ids and URLs.
 
 ## For agents and scripts
 

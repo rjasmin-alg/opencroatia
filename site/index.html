@@ -146,7 +146,7 @@ const L10N = {
   acc:{open:'open, reusable','free-view':'free to view',registration:'registration','on-request':'on request',paid:'paid'},
   status:{live:'live',unverified:'unverified',stale:'stale',dead:'dead'},
   stats:['resources','tied to a place','open for reuse','agent-friendly','dead or moved'],
-  national:'All of Croatia', intl:'International', several:'Several kinds at one place', shade:'County shade: local and regional sources',
+  national:'All of Croatia', intl:'International', glob:'Global platforms', wGlob:'Showing <b>global platforms</b> with Croatian coverage (OpenInfraMap, ENTSO-E, RIPEstat…)', several:'Several kinds at one place', shade:'County shade: local and regional sources',
   wide:'Not tied to one place', hint:'Click a county or town on the map to narrow the list.', clear:'Clear',
   wNat:'Showing resources that cover <b>all of Croatia</b>', wIntl:'Showing <b>international</b> resources',
   wPlace:p=>`Showing <b>${p}</b>`, wCounty:c=>`Showing <b>${c}</b>, its towns and regional sources`,
@@ -167,7 +167,7 @@ const L10N = {
   acc:{open:'otvoreno, slobodna uporaba','free-view':'besplatan pregled',registration:'uz registraciju','on-request':'na zahtjev',paid:'plaćeno'},
   status:{live:'aktivno',unverified:'neprovjereno',stale:'zastarjelo',dead:'ugašeno'},
   stats:['izvora','vezano uz mjesto','otvoreno za uporabu','pogodno za agente','ugašeno ili preseljeno'],
-  national:'Cijela Hrvatska', intl:'Međunarodno', several:'Više vrsta na jednom mjestu', shade:'Boja županije: lokalni i regionalni izvori',
+  national:'Cijela Hrvatska', intl:'Međunarodno', glob:'Globalne platforme', wGlob:'Prikazane su <b>globalne platforme</b> koje pokrivaju Hrvatsku (OpenInfraMap, ENTSO-E, RIPEstat…)', several:'Više vrsta na jednom mjestu', shade:'Boja županije: lokalni i regionalni izvori',
   wide:'Nije vezano uz jedno mjesto', hint:'Kliknite županiju ili mjesto na karti da suzite popis.', clear:'Poništi',
   wNat:'Prikazani su izvori za <b>cijelu Hrvatsku</b>', wIntl:'Prikazani su <b>međunarodni</b> izvori',
   wPlace:p=>`Prikazano: <b>${p}</b>`, wCounty:c=>`Prikazano: <b>${c}</b>, njezina mjesta i regionalni izvori`,
@@ -224,6 +224,7 @@ function matches(r, ignoreGeo){
  if(st.fams.size && !st.fams.has(r.fam)) return false;
  if(st.q){for(const w of st.q.toLowerCase().split(/\s+/).filter(Boolean)) if(!r.hay.includes(w)) return false}
  if(ignoreGeo) return true;
+ if(st.scope==='global') return !!r.tags?.includes('global platform');
  if(st.scope) return r.cov===st.scope;
  if(st.place) return (r.place||`${r.lat},${r.lon}`)===st.place;
  if(st.county) return r.cs.has(st.county);
@@ -267,7 +268,7 @@ function render(){
  rows.sort(st.sort==='name' ? (a,b)=>a.name.localeCompare(b.name,'hr') : (a,b)=>CATORDER.indexOf(a.cat)-CATORDER.indexOf(b.cat) || a.name.localeCompare(b.name,'hr'));
  $('list').innerHTML = rows.length ? rows.map(card).join('') : `<p id="loading">${T.none}</p>`;
  $('count').textContent = T.count(rows.length, R.length);
- const w = st.scope ? (st.scope==='national'?T.wNat:T.wIntl)
+ const w = st.scope ? (st.scope==='national'?T.wNat:st.scope==='global'?T.wGlob:T.wIntl)
   : st.place ? T.wPlace(esc(st.place)) : st.county ? T.wCounty(esc(st.county)) : T.hint;
  $('where').innerHTML = w + (st.scope||st.place||st.county ? ` <button id="clr">${T.clear}</button>` : '');
  const b=$('clr'); if(b) b.onclick=()=>{st.scope=st.place=st.county=null;render()};
@@ -275,9 +276,10 @@ function render(){
 }
 
 function paint(){
- const counts = {}; let nat=0, intl=0;
+ const counts = {}; let nat=0, intl=0, glob=0;
  for(const r of R){ if(!matches(r,true)) continue;
   if(r.cov==='national') nat++; else if(r.cov==='international') intl++;
+  if(r.tags?.includes('global platform')) glob++;
   for(const c of r.cs) counts[c]=(counts[c]||0)+1; }
  const max = Math.max(1,...Object.values(counts));
  countyLayer.eachLayer(l=>{const n=l.feature.properties.name, v=(counts[n]||0)/max, sel=st.county===n;
@@ -293,8 +295,9 @@ function paint(){
   m.on('click',()=>{st.place=p.name;st.county=null;st.scope=null;render()});
   placeLayer.addLayer(m);
  }
- $('wide').innerHTML = `<b>${T.wide}</b><button id="bn" aria-pressed="${st.scope==='national'}">${T.national} · ${nat}</button><button id="bi" aria-pressed="${st.scope==='international'}">${T.intl} · ${intl}</button>`;
+ $('wide').innerHTML = `<b>${T.wide}</b><button id="bn" aria-pressed="${st.scope==='national'}">${T.national} · ${nat}</button><button id="bi" aria-pressed="${st.scope==='international'}">${T.intl} · ${intl}</button><button id="bg" aria-pressed="${st.scope==='global'}">${T.glob} · ${glob}</button>`;
  $('bn').onclick=()=>{st.scope=st.scope==='national'?null:'national';st.place=st.county=null;render()};
+ $('bg').onclick=()=>{st.scope=st.scope==='global'?null:'global';st.place=st.county=null;render()};
  $('bi').onclick=()=>{st.scope=st.scope==='international'?null:'international';st.place=st.county=null;render()};
 }
 
