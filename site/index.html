@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Open Croatia atlas</title>
+<meta name="claude:search" content="A catalogue of openly available online resources about Croatia: open data portals, registries and APIs, maps, digitised books, archives, museums, research repositories, legal texts, language corpora and enthusiast forums. Each entry links to the source and says what it holds, its license and access. A map of the counties shows which places each resource covers; clicking a county or town filters the searchable list. Like an awesome-list or data directory with a coverage map.">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Source+Sans+3:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light dark;
+ --bg:light-dark(#ffffff,#0e1420);--ink:light-dark(#14171c,#e9edf3);--mute:light-dark(#5b6370,#9aa5b5);
+ --line:light-dark(#e2e5ea,#263044);--panel:light-dark(#f4f6f9,#151d2c);
+ --sea:light-dark(#0b4ea2,#0a2a57);--land:light-dark(#f3f5f8,#1b2537);--landline:light-dark(#9fb0c8,#3a4a66);
+ --red:#d7262e;--chip:light-dark(#eef1f5,#1f2a3d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}
+h1,h2,h3{font-family:Archivo,system-ui,sans-serif;line-height:1.05;margin:0}
+header{background:var(--sea);color:#fff;padding:20px max(3vw,16px) 18px;display:flex;flex-wrap:wrap;gap:12px 32px;align-items:end;justify-content:space-between}
+header h1{font-size:clamp(28px,4vw,44px);font-weight:800}
+header p{margin:6px 0 0;max-width:62ch;opacity:.9}
+.stats{display:flex;gap:22px;flex-wrap:wrap}
+.stats div{font-family:Archivo,sans-serif}
+.stats b{display:block;font-size:30px;line-height:1}
+.stats span{font-size:13px;opacity:.85}
+main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);height:calc(100% - var(--hh,120px))}
+#mapwrap{position:relative;background:var(--sea);border-right:1px solid var(--line)}
+#map{position:absolute;inset:0;background:var(--sea)}
+.leaflet-container{background:var(--sea);font:inherit}
+path.land{fill:var(--land);stroke:var(--landline);stroke-width:1;fill-opacity:1}
+#legend{position:absolute;left:12px;bottom:12px;z-index:500;background:var(--bg);color:var(--ink);border-radius:8px;padding:10px 12px;font-size:13px;box-shadow:0 2px 10px #0003;max-width:calc(100% - 24px)}
+#legend div{display:flex;align-items:center;gap:8px;margin:2px 0}
+#legend i{width:12px;height:12px;border-radius:50%;display:inline-block;flex:none}
+#wide{position:absolute;right:12px;top:12px;z-index:500;background:var(--bg);color:var(--ink);border-radius:8px;padding:10px 12px;font-size:14px;box-shadow:0 2px 10px #0003;max-width:240px}
+#wide button{display:block;width:100%;text-align:left;margin-top:6px}
+#side{display:flex;flex-direction:column;overflow:hidden}
+#controls{padding:14px 16px 10px;border-bottom:1px solid var(--line);background:var(--bg)}
+#q{width:100%;font:16px "Source Sans 3",sans-serif;padding:11px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+button,select{font:14px "Source Sans 3",sans-serif;color:var(--ink);background:var(--chip);border:1px solid transparent;border-radius:999px;padding:6px 12px;min-height:36px;cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+button:focus-visible,select:focus-visible,#q:focus-visible,a:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+select{border-radius:8px}
+#where{display:flex;gap:8px;align-items:center;margin-top:10px;font-size:14px;color:var(--mute);min-height:24px}
+#where b{color:var(--ink)}
+#where button{min-height:28px;padding:2px 10px}
+#list{overflow-y:auto;padding:4px 16px 40px;flex:1}
+.item{padding:14px 0;border-bottom:1px solid var(--line)}
+.item.hl{background:linear-gradient(90deg,color-mix(in srgb,var(--red) 10%,transparent),transparent)}
+.item h3{font-size:17px;font-weight:700}
+.item h3 a{text-decoration:none}
+.item h3 a:hover{text-decoration:underline}
+.item .u{font-size:13px;color:var(--mute);overflow-wrap:anywhere}
+.item p{margin:6px 0}
+.meta{display:flex;flex-wrap:wrap;gap:4px 6px;font-size:13px}
+.meta span{background:var(--chip);border-radius:4px;padding:1px 7px}
+.meta .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
+.meta .dead{background:var(--red);color:#fff}
+.links{font-size:14px;margin-top:4px;display:flex;flex-wrap:wrap;gap:2px 12px}
+.place{cursor:pointer;text-decoration:underline dotted}
+#count{font-size:14px;color:var(--mute);padding:8px 0 0}
+.popup b{font-family:Archivo,sans-serif}
+.popup ul{margin:6px 0 0;padding-left:18px;max-height:220px;overflow:auto}
+.leaflet-popup-content{font-size:14px}
+#loading{padding:24px 16px;color:var(--mute)}
+@media(max-width:860px){
+ main{grid-template-columns:minmax(0,1fr);height:auto}
+ #mapwrap{height:58vh;border-right:0}
+ #side{overflow:visible}#list{overflow:visible}
+ #wide{max-width:170px;font-size:13px;padding:8px 10px}
+ #legend{font-size:12px;padding:6px 8px;display:grid;grid-template-columns:1fr 1fr;column-gap:10px}
+ #legend div:last-child{display:none}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header id="hdr">
+ <div>
+  <h1>Open Croatia atlas</h1>
+  <p>Open data, maps, archives, old books, research, law, language and enthusiast sites about Croatia — what each holds, under what terms, and where it applies. Checked 19 December 2026.</p>
+ </div>
+ <div class="stats" id="stats"></div>
+</header>
+<main>
+ <section id="mapwrap" aria-label="Coverage map">
+  <div id="map"></div>
+  <div id="wide"></div>
+  <div id="legend"></div>
+ </section>
+ <section id="side" aria-label="Resource list">
+  <div id="controls">
+   <label for="q" class="visually-hidden" style="position:absolute;left:-9999px">Search</label>
+   <input id="q" type="search" placeholder="Search names, topics, places, formats… (e.g. ZET, GTFS, glagoljica, Vukovar)" autocomplete="off">
+   <div class="row" id="fams"></div>
+   <div class="row">
+    <select id="access" aria-label="Access"><option value="">Any access</option><option value="open">Open, reusable</option><option value="free-view">Free to view</option><option value="registration">Registration</option><option value="on-request">On request</option><option value="paid">Paid</option></select>
+    <select id="status" aria-label="Status"><option value="alive">Live and unverified</option><option value="live">Live only</option><option value="dead">Dead or moved</option><option value="">All, including dead</option></select>
+    <select id="sort" aria-label="Sort"><option value="cat">Sort by category</option><option value="name">Sort by name</option></select>
+   </div>
+   <div id="where"></div>
+   <div id="count"></div>
+  </div>
+  <div id="list"><div id="loading">Loading catalogue…</div></div>
+ </section>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+{
+const FAM = {
+ data:{label:'Open data & registries',color:'#0b6bdc',cats:['gov','stats','intl','list','civic']},
+ maps:{label:'Maps & geodata',color:'#0f9d8a',cats:['geo','histmap']},
+ heritage:{label:'Books, archives, museums',color:'#b8792b',cats:['library','archive','museum']},
+ knowledge:{label:'Science, law, language',color:'#7a4fd0',cats:['science','law','language','edu']},
+ community:{label:'Enthusiasts & local history',color:'#e8650c',cats:['transport','history','nature','culture']}
+};
+const CAT = {gov:'Government data',stats:'Statistics',geo:'Geodata',histmap:'Historical maps',library:'Libraries & books',archive:'Archives',museum:'Museums & heritage',science:'Research',law:'Law & parliament',language:'Language',edu:'Education',transport:'Transport',history:'Local history & memory',nature:'Nature & outdoors',culture:'Culture & sport',civic:'Civic tech',intl:'International',list:'Existing lists'};
+const CATORDER = Object.keys(CAT);
+const ACC = {open:'open, reusable','free-view':'free to view',registration:'registration','on-request':'on request',paid:'paid'};
+const famOf = c => Object.keys(FAM).find(f => FAM[f].cats.includes(c)) || 'data';
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safeUrl = u => /^https?:\/\//i.test(u || '') ? u : '#';
+const $ = id => document.getElementById(id);
+
+const st = {q:'', fams:new Set(), access:'', status:'alive', sort:'cat', county:null, place:null, scope:null};
+let R = [], C = null, map, countyLayer, placeLayer, byCounty = {}, places = {}, hlLayers = [];
+
+function pip(pt, ring){let [x,y]=pt,inside=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const [xi,yi]=ring[i],[xj,yj]=ring[j];if(((yi>y)!==(yj>y))&&(x<(xj-xi)*(y-yi)/(yj-yi)+xi))inside=!inside}return inside}
+function countyAt(lon,lat){for(const f of C.features){for(const poly of f.geometry.coordinates){if(pip([lon,lat],poly[0])&&!poly.slice(1).some(h=>pip([lon,lat],h)))return f.properties.name}}return null}
+
+async function getJSON(url){
+ const r = await fetch(url); if(!r.ok) throw new Error(url+' '+r.status);
+ const rd = r.body.getReader(); const chunks=[]; let n=0;
+ for(;;){const {done,value}=await rd.read(); if(done)break; chunks.push(value); n+=value.length; $('loading').textContent=`Loading catalogue… ${Math.round(n/1024)} KB`}
+ return JSON.parse(new TextDecoder().decode(await new Blob(chunks).arrayBuffer()));
+}
+
+function prep(){
+ for(const r of R){
+  r.fam = famOf(r.cat);
+  r.alive = r.status !== 'dead';
+  r.cs = new Set(r.counties || []);
+  if((r.cov==='city'||r.cov==='point') && typeof r.lat==='number'){
+   const c = countyAt(r.lon, r.lat); if(c) r.cs.add(c);
+   const key = (r.place || `${r.lat},${r.lon}`);
+   (places[key] ||= {name:r.place||key, lat:r.lat, lon:r.lon, items:[]}).items.push(r);
+  }
+  r.hay = [r.name,r.desc,r.size,r.formats,r.license,r.place,(r.tags||[]).join(' '),(r.counties||[]).join(' '),r.url,CAT[r.cat]].join(' ').toLowerCase();
+ }
+}
+
+function matches(r, ignoreGeo){
+ if(st.status==='alive' && !r.alive) return false;
+ if(st.status==='live' && r.status!=='live') return false;
+ if(st.status==='dead' && r.alive) return false;
+ if(st.access && r.access!==st.access) return false;
+ if(st.fams.size && !st.fams.has(r.fam)) return false;
+ if(st.q){for(const w of st.q.toLowerCase().split(/\s+/).filter(Boolean)) if(!r.hay.includes(w)) return false}
+ if(ignoreGeo) return true;
+ if(st.scope) return r.cov===st.scope;
+ if(st.place) return (r.place||`${r.lat},${r.lon}`)===st.place;
+ if(st.county) return r.cs.has(st.county);
+ return true;
+}
+
+function card(r){
+ const f = FAM[r.fam];
+ const where = r.cov==='national'?'All of Croatia':r.cov==='international'?'International':r.cov==='county'?(r.counties||[]).join(', '):(r.place||'');
+ const placeBtn = (r.cov==='city'||r.cov==='point') && r.place ? `<span class="place" data-place="${esc(r.place)}" tabindex="0" role="button">${esc(where)}</span>` : esc(where);
+ const links = (r.links||[]).map(l=>`<a href="${esc(safeUrl(l.url))}" target="_blank" rel="noopener">${esc(l.label||l.url)}</a>`).join('');
+ return `<article class="item" data-id="${esc(r.id)}">
+  <h3><a href="${esc(safeUrl(r.url))}" target="_blank" rel="noopener">${esc(r.name)}</a></h3>
+  <div class="u">${esc(r.url)}</div>
+  <p>${esc(r.desc)}</p>
+  <div class="meta"><span><i class="dot" style="background:${f.color}"></i>${esc(CAT[r.cat]||r.cat)}</span>
+   <span>${placeBtn}</span>
+   ${r.period?`<span>${esc(r.period)}</span>`:''}
+   ${r.size?`<span>${esc(r.size)}</span>`:''}
+   ${r.formats?`<span>${esc(r.formats)}</span>`:''}
+   ${r.license?`<span>${esc(r.license)}</span>`:''}
+   <span>${esc(ACC[r.access]||r.access)}</span>
+   ${r.status!=='live'?`<span class="${r.status==='dead'?'dead':''}">${esc(r.status)}</span>`:''}
+  </div>
+  ${links?`<div class="links">${links}</div>`:''}
+ </article>`;
+}
+
+function render(){
+ let rows = R.filter(r=>matches(r));
+ rows.sort(st.sort==='name' ? (a,b)=>a.name.localeCompare(b.name,'hr') : (a,b)=>CATORDER.indexOf(a.cat)-CATORDER.indexOf(b.cat) || a.name.localeCompare(b.name,'hr'));
+ $('list').innerHTML = rows.length ? rows.map(card).join('') : '<p id="loading">Nothing matches. Clear the search or the map selection.</p>';
+ $('count').textContent = `${rows.length} of ${R.length} resources`;
+ const w = st.scope ? (st.scope==='national'?'Showing resources that cover <b>all of Croatia</b>':'Showing <b>international</b> resources')
+  : st.place ? `Showing <b>${esc(st.place)}</b>` : st.county ? `Showing <b>${esc(st.county)}</b>, its towns and regional sources` : 'Click a county or town on the map to narrow the list.';
+ $('where').innerHTML = w + (st.scope||st.place||st.county ? ' <button id="clr">Clear</button>' : '');
+ const b=$('clr'); if(b) b.onclick=()=>{st.scope=st.place=st.county=null;render()};
+ paint();
+}
+
+function paint(){
+ const counts = {}; let nat=0, intl=0;
+ for(const r of R){ if(!matches(r,true)) continue;
+  if(r.cov==='national') nat++; else if(r.cov==='international') intl++;
+  for(const c of r.cs) counts[c]=(counts[c]||0)+1; }
+ const max = Math.max(1,...Object.values(counts));
+ countyLayer.eachLayer(l=>{const n=l.feature.properties.name, v=(counts[n]||0)/max, sel=st.county===n;
+  l.setStyle({fillColor:'#d7262e', fillOpacity: v? +(0.1+0.6*Math.sqrt(v)).toFixed(2) : 0, stroke: sel, color:'#d7262e', weight:3});
+  l.setTooltipContent(`${esc(n)}: ${counts[n]||0} local or regional`)});
+ placeLayer.clearLayers();
+ for(const p of Object.values(places)){
+  const items = p.items.filter(r=>matches(r,true)); if(!items.length) continue;
+  const fams = new Set(items.map(r=>r.fam)); const col = fams.size===1 ? FAM[[...fams][0]].color : '#14171c';
+  const m = L.circleMarker([p.lat,p.lon],{radius:Math.min(22,5+Math.sqrt(items.length)*3),color:'#fff',weight:1.5,fillColor:col,fillOpacity:st.place===p.name?1:.85});
+  m.bindTooltip(`${esc(p.name)} · ${items.length}`);
+  m.bindPopup(`<div class="popup"><b>${esc(p.name)}</b><ul>${items.map(r=>`<li><a href="${esc(safeUrl(r.url))}" target="_blank" rel="noopener">${esc(r.name)}</a></li>`).join('')}</ul></div>`);
+  m.on('click',()=>{st.place=p.name;st.county=null;st.scope=null;render()});
+  placeLayer.addLayer(m);
+ }
+ $('wide').innerHTML = `<b>Not tied to one place</b><button id="bn" aria-pressed="${st.scope==='national'}">All of Croatia · ${nat}</button><button id="bi" aria-pressed="${st.scope==='international'}">International · ${intl}</button>`;
+ $('bn').onclick=()=>{st.scope=st.scope==='national'?null:'national';st.place=st.county=null;render()};
+ $('bi').onclick=()=>{st.scope=st.scope==='international'?null:'international';st.place=st.county=null;render()};
+}
+
+function highlight(id){
+ hlLayers.forEach(l=>map.removeLayer(l)); hlLayers=[];
+ const r = R.find(x=>x.id===id); if(!r) return;
+ if(typeof r.lat==='number') hlLayers.push(L.circleMarker([r.lat,r.lon],{radius:14,color:'#d7262e',weight:3,fill:false,interactive:false}).addTo(map));
+ if(r.counties?.length) countyLayer.eachLayer(l=>{if(r.cs.has(l.feature.properties.name)) hlLayers.push(L.geoJSON(l.feature,{style:{color:'#d7262e',weight:3,fill:false},interactive:false}).addTo(map))});
+}
+
+function setup(){
+ map = L.map('map',{zoomSnap:.25,attributionControl:true,minZoom:5,maxZoom:12});
+ map.attributionControl.setPrefix(false).addAttribution('Boundaries: geoBoundaries (ODbL)');
+ L.geoJSON(C,{style:{className:'land'},interactive:false}).addTo(map);
+ countyLayer = L.geoJSON(C,{style:{stroke:false,fillOpacity:0},onEachFeature:(f,l)=>{l.bindTooltip(f.properties.name,{sticky:true});l.on('click',()=>{const n=f.properties.name;st.county=st.county===n?null:n;st.place=null;st.scope=null;render()})}}).addTo(map);
+ placeLayer = L.layerGroup().addTo(map);
+ const fit=()=>map.fitBounds(countyLayer.getBounds(),{padding:[16,16]});
+ fit(); new ResizeObserver(()=>{map.invalidateSize()}).observe($('mapwrap'));
+ $('legend').innerHTML = Object.values(FAM).map(f=>`<div><i style="background:${f.color}"></i>${esc(f.label)}</div>`).join('')+'<div><i style="background:#14171c"></i>Several kinds at one place</div><div style="color:var(--mute)">County shade: local and regional sources</div>';
+ $('fams').innerHTML = Object.entries(FAM).map(([k,f])=>`<button data-f="${k}" aria-pressed="false"><i class="dot" style="display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:${f.color}"></i>${esc(f.label)}</button>`).join('');
+ $('fams').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.f;st.fams.has(k)?st.fams.delete(k):st.fams.add(k);b.setAttribute('aria-pressed',st.fams.has(k));render()};
+ let t; $('q').oninput=e=>{clearTimeout(t);t=setTimeout(()=>{st.q=e.target.value.trim();render()},120)};
+ for(const k of ['access','status','sort']) $(k).onchange=e=>{st[k]=e.target.value;render()};
+ $('list').addEventListener('mouseover',e=>{const a=e.target.closest('.item');if(a&&a.dataset.id!==st.hover){st.hover=a.dataset.id;highlight(a.dataset.id)}});
+ $('list').addEventListener('mouseleave',()=>{st.hover=null;highlight(null)});
+ $('list').addEventListener('click',e=>{const p=e.target.closest('.place');if(!p)return;const pl=places[p.dataset.place];st.place=p.dataset.place;st.county=null;st.scope=null;render();if(pl)map.setView([pl.lat,pl.lon],Math.max(map.getZoom(),9))});
+ const s = [[R.length,'resources'],[R.filter(r=>r.cov!=='national'&&r.cov!=='international'&&r.alive).length,'tied to a place'],[R.filter(r=>r.access==='open'&&r.alive).length,'open for reuse'],[R.filter(r=>!r.alive).length,'dead or moved']];
+ $('stats').innerHTML = s.map(([n,l])=>`<div><b>${n}</b><span>${l}</span></div>`).join('');
+ addEventListener('claude:export',e=>e.detail.setRows('#list',R.map(r=>({Name:r.name,URL:r.url,Category:CAT[r.cat]||r.cat,Description:r.desc,Size:r.size||'',Formats:r.formats||'',License:r.license||'',Access:ACC[r.access]||r.access,Status:r.status,Coverage:r.cov==='county'?(r.counties||[]).join(', '):r.cov==='city'||r.cov==='point'?(r.place||''):r.cov,Links:(r.links||[]).map(l=>`${l.label}: ${l.url}`).join('; ')}))));
+}
+
+function sizeHeader(){document.documentElement.style.setProperty('--hh',$('hdr').offsetHeight+'px')}
+const hro = new ResizeObserver(sizeHeader); hro.observe($('hdr'));
+
+Promise.all([getJSON('counties.geojson'),getJSON('resources.json')]).then(([c,r])=>{C=c;R=r;prep();setup();render()})
+ .catch(err=>{$('list').innerHTML=`<p id="loading">Could not load the catalogue: ${esc(err.message)}</p>`});
+}
+</script>
+</body>
+</html>
