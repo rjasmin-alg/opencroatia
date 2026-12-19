@@ -4,7 +4,7 @@ A catalogue of openly available online resources about Croatia: open data portal
 
 **Browse it: https://materijali.online/opencroatia/** — a searchable list next to a county map of what each resource covers, in English and Croatian (`#en` / `#hr`; resource descriptions are in English for now).
 
-As of 2026-12-19: 768 resources, 162 tied to a specific place, 153 global platforms with Croatian coverage (OpenInfraMap, ENTSO-E, RIPEstat, Copernicus…), 356 usable by scripts and AI agents (machine API, bulk download or MCP server), 22 recorded as dead.
+As of 2026-12-19: 1,032 resources, 227 tied to a specific place, 153 global platforms with Croatian coverage (OpenInfraMap, ENTSO-E, RIPEstat, Copernicus…), 451 usable by scripts and AI agents (machine API, bulk download or MCP server), 22 recorded as dead. 262 entries were taken from the [Hrvatska u izvorima](https://zagreb.lol/izvori-podataka/) catalogue at zagreb.lol (tagged `via zagreb.lol`).
 
 ## Files
 
