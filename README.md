@@ -2,9 +2,9 @@
 
 A catalogue of openly available online resources about Croatia: open data portals, registries and APIs, geodata and historical maps, digitised libraries, archives and museums, research repositories, law, language resources, civic tech, international sources, and the long tail of enthusiast sites (railway and bus forums, Topoteke, local history, hiking, weather).
 
-**Browse it: https://materijali.online/opencroatia/** — a searchable list next to a county map of what each resource covers.
+**Browse it: https://materijali.online/opencroatia/** — a searchable list next to a county map of what each resource covers, in English and Croatian (`#en` / `#hr`; resource descriptions are in English for now).
 
-As of 2026-12-19: 611 resources, 160 tied to a specific place, 232 usable by scripts and AI agents (machine API, bulk download or MCP server), 22 recorded as dead.
+As of 2026-12-19: 612 resources, 161 tied to a specific place, 232 usable by scripts and AI agents (machine API, bulk download or MCP server), 22 recorded as dead.
 
 ## Files
 
