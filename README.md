@@ -4,7 +4,7 @@ A catalogue of openly available online resources about Croatia: open data portal
 
 **Browse it: https://materijali.online/opencroatia/** — a searchable list next to a county map of what each resource covers.
 
-As of 2026-12-19: 604 resources, 160 tied to a specific place, 228 usable by scripts and AI agents (machine API, bulk download or MCP server), 22 recorded as dead.
+As of 2026-12-19: 611 resources, 160 tied to a specific place, 232 usable by scripts and AI agents (machine API, bulk download or MCP server), 22 recorded as dead.
 
 ## Files
 
