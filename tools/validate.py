@@ -1,6 +1,6 @@
 import os
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-import json, collections
+import json, collections, datetime
 L = json.load(open(os.path.join(ROOT,'catalog','resources.json'), encoding='utf-8'))
 C = {f['properties']['name'] for f in json.load(open(os.path.join(ROOT,'site','counties.geojson'), encoding='utf-8'))['features']}
 E = dict(cat='gov stats geo histmap library archive museum science law language edu transport history nature culture civic intl list'.split(),
@@ -31,7 +31,7 @@ for x in L:
         if not (x.get('place') and isinstance(x.get('lat'), float) and isinstance(x.get('lon'), float)): err.append(f'{x["id"]}: geo missing')
         elif not (42.3 <= x['lat'] <= 46.6 and 13.4 <= x['lon'] <= 19.5): err.append(f'{x["id"]}: out of HR bbox')
     elif any(k in x for k in ('place', 'lat', 'lon')): err.append(f'{x["id"]}: geo on non-geo cov')
-    if x.get('checked') != '2026-12-19': err.append(f'{x["id"]}: checked')
+    if not re.fullmatch(r'\d{4}-\d{2}-\d{2}', x.get('checked') or '') or x['checked'] > datetime.date.today().isoformat(): err.append(f'{x["id"]}: checked')
     if 'agent' in x:
         ag = x['agent']
         if not isinstance(ag, dict) or not ag: err.append(f'{x["id"]}: agent not an object'); continue
